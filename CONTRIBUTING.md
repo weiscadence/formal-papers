@@ -224,11 +224,15 @@ to it (directly or through other tagged corollaries), ranked by number of depend
 python3 scripts/megatheorem_report.py --top 20        # markdown summary
 python3 scripts/megatheorem_report.py --json          # full machine-readable report
 python3 scripts/megatheorem_report.py --check         # exit 1 on stale-tag errors
+python3 scripts/megatheorem_report.py --check --lint-only           # same check, no ranking
+python3 scripts/megatheorem_report.py --check --changed origin/main # only files in your diff
 ```
 
 After discharging a megatheorem, run it to find `@[megatheorem_corollary]` tags that no longer reach
-any megatheorem. The scan is textual (suffix name matching, no elaboration), so warnings are
-candidates only: confirm with `#print axioms` before removing a tag.
+any megatheorem; use a whole-tree run for that, since the stale tags sit in files that import the
+discharged one (`--files`/`--changed` only read the import cones of the named files). The scan is
+textual (suffix name matching, no elaboration), so warnings are candidates only: confirm with
+`#print axioms` before removing a tag.
 
 ## Workspace & agent rules
 
