@@ -61,6 +61,10 @@ DEFAULT_SOURCE_DIRS = ("PaperLib",)
 SKIP_PREFIXES = ("PaperLib/Meta/",)
 COROLLARY_ATTR = "megatheorem_corollary"
 
+# Imports are read from the text ahead of the module docstring, or from this
+# many leading characters when a file has none.
+HEAD_CHARS = 20000
+
 RULE_CONE = "no-megatheorem-in-import-cone"
 RULE_REF = "no-megatheorem-reference"
 
@@ -279,6 +283,25 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
+def read_source(path: Path) -> tuple[str, str | None]:
+    """Return ``(import head, text)``; text is None without a megatheorem token.
+
+    Most files never mention a megatheorem, so the token is searched for in the
+    raw bytes and only the import head of those files is decoded.
+    """
+    data = path.read_bytes()
+    cut = data.find(b"\n/-!")
+    if b"megatheorem" in data or b"\r" in data:
+        text = data.decode("utf-8", errors="replace")
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+        cut = text.find("\n/-!")
+        head = text[:cut] if cut >= 0 else text[:HEAD_CHARS]
+        return head, (text if "megatheorem" in text else None)
+    if cut >= 0:
+        return data[:cut].decode("utf-8", errors="replace"), None
+    return data[: 4 * HEAD_CHARS].decode("utf-8", errors="replace")[:HEAD_CHARS], None
+
+
 def analyze(root: Path, source_dirs: tuple[str, ...] = DEFAULT_SOURCE_DIRS) -> dict:
     files = iter_lean_files(root, source_dirs)
     file_set = set(files)
@@ -288,12 +311,11 @@ def analyze(root: Path, source_dirs: tuple[str, ...] = DEFAULT_SOURCE_DIRS) -> d
     blocks: dict[str, list[tuple[Decl, int, int]]] = {}
     stripped_cache: dict[str, str] = {}
     for rel in files:
-        text = read_text(root / rel)
-        head = text[: text.find("\n/-!")] if "\n/-!" in text else text[:20000]
+        head, text = read_source(root / rel)
         imports[rel] = [
             p for p in (module_to_rel(m.group("mod")) for m in IMPORT_RE.finditer(head)) if p in file_set
         ]
-        if "megatheorem" in text:
+        if text is not None:
             stripped = strip_comments(text)
             if "megatheorem" in stripped:
                 stripped_cache[rel] = stripped
@@ -359,11 +381,28 @@ def analyze(root: Path, source_dirs: tuple[str, ...] = DEFAULT_SOURCE_DIRS) -> d
             if len(reach[key]) != before:
                 changed = True
 
-    # Pass 2: file-level references across the whole tree.
+    # Only a file that declares or (transitively) imports a megatheorem or a
+    # tagged corollary can refer to one, so the rest of the tree is not read
+    # a second time.
+    importers: dict[str, list[str]] = {}
+    for rel, mods in imports.items():
+        for nxt in mods:
+            importers.setdefault(nxt, []).append(rel)
+    relevant = set(where_mega.values()) | set(where_cor.values())
+    todo = list(relevant)
+    while todo:
+        for prev in importers.get(todo.pop(), ()):
+            if prev not in relevant:
+                relevant.add(prev)
+                todo.append(prev)
+
+    # Pass 2: file-level references across every file that can see one.
     lasts = mega_index.lasts() | cor_index.lasts()
     direct_files: dict[str, set[str]] = {m: set() for m in megas}
     trans_files: dict[str, set[str]] = {m: set() for m in megas}
     for rel in files:
+        if rel not in relevant:
+            continue
         if rel in blocks:
             # Attribute per declaration so a megatheorem's own statement is not a use.
             text = stripped_cache[rel]
