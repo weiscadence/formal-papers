@@ -31,7 +31,8 @@ Lint rules:
   it cannot depend on one.  Sound up to import parsing.
 * `no-megatheorem-reference` (warning): the body of the tagged declaration names
   no megatheorem and no tagged corollary that reaches one.  Heuristic: dependencies
-  introduced by instance resolution, `simp`/`grind` sets or other elaboration are
+  that go through an untagged intermediate declaration, or are introduced by
+  instance resolution, `simp`/`grind` sets or other elaboration are
   invisible to a text scan, so confirm with `#print axioms` before removing a tag.
 
 Everything here is a textual approximation of what the kernel knows.  Names are
