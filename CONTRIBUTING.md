@@ -214,6 +214,22 @@ python3 scripts/pre_commit.py
 
 Companion annotations under `annotations/PaperLib/` follow the [`literature-links`](https://github.com/mathlib-initiative/literature-links) JSONL schema. Open a PR from your fork against `formal-papers` `main` using [`.github/pull_request_template.md`](.github/pull_request_template.md).
 
+### Megatheorem dependency report
+
+`scripts/megatheorem_report.py` statically scans `PaperLib` (no `lake build` needed) and lists every
+`megatheorem` declaration, the `@[megatheorem_corollary]` declarations, files and packages that refer
+to it (directly or through other tagged corollaries), ranked by number of dependent packages:
+
+```bash
+python3 scripts/megatheorem_report.py --top 20        # markdown summary
+python3 scripts/megatheorem_report.py --json          # full machine-readable report
+python3 scripts/megatheorem_report.py --check         # exit 1 on stale-tag errors
+```
+
+After discharging a megatheorem, run it to find `@[megatheorem_corollary]` tags that no longer reach
+any megatheorem. The scan is textual (suffix name matching, no elaboration), so warnings are
+candidates only: confirm with `#print axioms` before removing a tag.
+
 ## Workspace & agent rules
 
 See [`AGENTS.md`](AGENTS.md) for the canonical workspace rules (search-before-defining, namespaces, `sorry`-free and **standard Lean axioms**, `PaperLib` airgap, non-vacuity and totalization checks, and verification gates).
