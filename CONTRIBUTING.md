@@ -208,6 +208,8 @@ cd formal-papers && bash scripts/bootstrap.sh
 # Search first: python3 scripts/search_paper_lib.py --carriers <Concept>
 # Check nobody is already on it: python3 scripts/open_claims.py fetch, then
 #   python3 scripts/search_paper_lib.py --claims <Module|Decl>   (open PRs/issues touching it)
+# Proving a megatheorem? List the works it frees (any period repo checkout, sparse is fine):
+#   python3 scripts/discharged_megatheorems.py --papers ../formal-papers-<period>
 # Edit PaperLib/<Area>/<Subarea>/<Mod>.lean (+ companion annotations/PaperLib/ JSONL)
 python3 scripts/check_annotations.py
 python3 scripts/reverse_cone_ci.py --diff-base origin/main --execute
