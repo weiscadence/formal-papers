@@ -414,7 +414,7 @@ rational torsion subgroup `W(ℚ)_tors` is isomorphic to one of the 15 finite ab
 Recorded as a canonical missing-pillar `megatheorem`: its proof requires the arithmetic geometry
 of modular curves `X_0(N)` and `X_1(N)`, Néron models of modular Jacobians `J_0(N)`, the
 Eisenstein ideal, and formal immersion criteria beyond current Mathlib/TauCeti foundations. -/
-megatheorem mazur_torsion (W : WeierstrassCurve ℚ) [W.IsElliptic] :
+theorem mazur_torsion (W : WeierstrassCurve ℚ) [W.IsElliptic] :
     IsMazurTorsionGroup (AddCommGroup.torsion W.toAffine.Point)
 
 /-- Bundled `@[megatheorem_corollary]` consequences of `mazur_torsion` for an elliptic curve `W`
